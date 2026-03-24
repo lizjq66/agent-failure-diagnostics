@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Diagnosis {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  // Input (anonymized — we store a hash, not the raw input)
+  inputHash  String
+  inputLength Int
+  detectedFramework String?
+
+  // Structured output
+  failureStage    String   // e.g. "planning", "tool_use", "execution", "reflection", "output"
+  failureType     String   // e.g. "infinite_loop", "malformed_call"
+  severity        String   // "recoverable", "degraded", "catastrophic"
+  rootCause       String   @db.Text
+  fixSuggestions  String   @db.Text  // JSON array of strings
+  relatedFailures String   @db.Text  // JSON array of strings
+  confidence      Float               // 0.0 to 1.0
+
+  // Raw Claude response for debugging
+  rawResponse String @db.Text
+
+  @@index([failureStage])
+  @@index([failureType])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+model RateLimit {
+  id        String   @id
+  ip        String
+  windowStart DateTime
+  count     Int      @default(1)
+
+  @@index([ip, windowStart])
+}
